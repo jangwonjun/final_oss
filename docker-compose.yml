@@ -1,0 +1,35 @@
+services:
+  backend:
+    build: ./back
+    image: code-and-bite-backend:latest
+    container_name: cnb-backend
+    expose:
+      - "8000"
+    restart: always
+    networks:
+      - cnb-net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0) if urllib.request.urlopen('http://localhost:8000/health').status==200 else sys.exit(1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  frontend:
+    build: ./front
+    image: code-and-bite-frontend:latest
+    container_name: cnb-frontend
+    environment:
+      # 같은 docker network 안에서 backend 컨테이너에 접근
+      - BACKEND_URL=http://backend:8000
+    ports:
+      # 외부 EC2 80번 포트 → Streamlit 8501번 포트
+      - "80:8501"
+    restart: always
+    depends_on:
+      - backend
+    networks:
+      - cnb-net
+
+networks:
+  cnb-net:
+    driver: bridge
